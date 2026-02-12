@@ -1,0 +1,46 @@
+name: AkyStaffWork
+version: '1.0.0'
+main: ru.akydev.akystaffwork.AkyStaffWork
+api-version: 1.16
+author: akydev
+description: 'Плагин для рабочего режима персонала (точно не спиздили с beacmc)'
+
+commands:
+  sw:
+    description: 'Основная команда AkyStaffWork'
+    usage: '/sw <on|off|stats|list|reload|update|help>'
+    aliases: [staffwork, akywork]
+    permission: akystaffwork.use
+
+permissions:
+  akystaffwork.*:
+    description: 'Все права AkyStaffWork'
+    children:
+      akystaffwork.use: true
+      akystaffwork.view: true
+      akystaffwork.reload: true
+      akystaffwork.update: true
+      akystaffwork.bypass: true
+
+  akystaffwork.use:
+    description: 'Использование основных команд плагина'
+    default: false
+
+  akystaffwork.view:
+    description: 'Просмотр статистики других игроков'
+    default: false
+
+  akystaffwork.reload:
+    description: 'Перезагрузка конфигурации плагина'
+    default: op
+
+  akystaffwork.update:
+    description: 'Проверка обновлений плагина'
+    default: op
+
+  akystaffwork.bypass:
+    description: 'Обход ограничений рабочего режима'
+    default: op
+
+depend: [LuckPerms]
+softdepend: [PlaceholderAPI]

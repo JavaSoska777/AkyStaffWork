@@ -1,0 +1,314 @@
+# ====================================================
+#   AkyStaffWork — Плагин для рабочего режима персонала
+#   Версия: 1.0.0
+#   Разработчик: akydev
+# ====================================================
+
+settings:
+  # Префикс плагина (HEX-цвета поддерживаются)
+  prefix: "#FF8600&lᴀ#FF8A00&lᴋ#FF8E00&lʏ#FF9200&ls#FF9500&lᴛ#FF9900&lᴀ#FF9D00&lғ#FFA100&lғ#FFA500&lᴡ#FFA900&lᴏ#FFAD00&lʀ#FFB100&lᴋ #FFC000&l▸&7"
+  
+  # Проверка обновлений
+  update-check: true
+  
+  # Формат чата для персонала на работе
+  chat-format: "&#FF8600&ls&#FF8D00&lᴛ&#FF9400&lᴀ&#FF9A00&lғ&#FFA100&lғ&#FFA800&lᴄ&#FFAF00&lʜ&#FFB500&lᴀ&#FFBC00&lᴛ #FFC000&l▸&7 %luckperms_prefix% &6%player_name% %luckperms_suffix% &8> &f{MESSAGE}"
+
+  # =============== БАЗА ДАННЫХ ===============
+  database:
+    # Тип: sqlite / mysql
+    type: sqlite
+    
+    # Настройки MySQL (если type: mysql)
+    mysql:
+      host: localhost:3306
+      database: akystaffwork
+      username: "akyuser"
+      password: "SecurePass123"
+      options: "?useSSL=false&characterEncoding=utf8"
+    
+    # Настройки SQLite (если type: sqlite)
+    sqlite:
+      file: "database.db"
+
+  # =============== DISCORD ИНТЕГРАЦИЯ ===============
+  discord:
+    # Включить/выключить
+    enabled: false
+    
+    # Webhook URL
+    webhook-url: ""
+    
+    # Сообщение при включении работы
+    on-enable:
+      title: "%player_name% | %akystaffwork_time_in_work%"
+      title-url: ""
+      author-name: "%player_name%"
+      author-icon-url: "https://crafatar.com/avatars/%player_uuid%"
+      author-url: "https://namemc.com/profile/%player_name%"
+      description: |
+        **✅ Начал работу**
+        
+        **Группа:** %luckperms_group%
+        **Время:** %server_time%
+      color: "00FF00"  # HEX без #
+      thumbnail-url: ""
+      image-url: ""
+      footer-text: "AkyStaffWork • %server_name%"
+      footer-icon-url: ""
+      timestamp: true
+    
+    on-disable:
+      title: "%player_name%"
+      title-url: ""
+      author-name: "%player_name%"
+      author-icon-url: "https://crafatar.com/avatars/%player_uuid%"
+      author-url: "https://namemc.com/profile/%player_name%"
+      description: |
+        **❌ Закончил работу**
+        
+        **Времени проработано:** %akystaffwork_time_in_work%
+        **Статистика:** ⚖️ %akystaffwork_bans% бан(ов) | 🦶 %akystaffwork_kicks% кик(ов) | 🔇 %akystaffwork_mutes% мут(ов)
+      color: "FF0000"
+      thumbnail-url: ""
+      image-url: ""
+      footer-text: "AkyStaffWork • %server_name%"
+      footer-icon-url: ""
+      timestamp: true
+
+  # =============== PLACEHOLDERAPI НАСТРОЙКИ ===============
+  placeholderapi:
+    # Текст для статуса "на работе"
+    on-work: "&a✅ На работе"
+    # Текст для статуса "не на работе"
+    off-work: "&c❌ Не на работе"
+    
+    # Формат времени в работе
+    time-format:
+      days: "&6{days} &7дн"
+      hours: "&6{hours} &7ч"
+      minutes: "&6{minutes} &7мин"
+      seconds: "&6{seconds} &7сек"
+      separator: " "
+    
+    # Формат полного вывода
+    time-in-work: "{days} {hours} {minutes} {seconds}"
+    
+    # Текст "нет данных"
+    no-data: "&7Нет данных"
+
+  # =============== ДЕЙСТВИЯ ПО ГРУППАМ ===============
+  # Формат действий:
+  # [console] команда - выполнить от консоли
+  # [player] команда - выполнить от игрока
+  # [broadcast] сообщение - отправить всем
+  # [message_to_moderators] сообщение - отправить персоналу
+  # [sound] ЗВУК:громкость:высота - проиграть звук
+  # [title] заголовок:подзаголовок - показать титул
+  # [actionbar] текст - показать экшнбар
+  # [delay] тики - задержка между действиями
+  
+  actions:
+    # Действия при включении работы
+    on-work:
+      # Группа "owner" — владельцы
+      owner:
+        - '[console] lp user %player_name% parent set owner'
+        - '[broadcast] &6⚡ &l%player_name% &eвышел на работу! Владелец сервера онлайн!'
+        - '[sound] ENTITY_ENDER_DRAGON_GROWL:1.0:1.0'
+        - '[delay] 20'
+        - '[title] &#FFAA00&lДОБРО ПОЖАЛОВАТЬ:&#FF5500&lВладелец сервера'
+      
+      # Группа "admin" — администраторы
+      admin:
+        - '[console] lp user %player_name% parent set admin'
+        - '[broadcast] &c⚡ &l%player_name% &cвышел на работу!'
+        - '[message_to_moderators] &8[&cA&8] &7Администратор &c%player_name% &7начал работу.'
+        - '[sound] ENTITY_WITHER_SHOOT:0.5:1.2'
+      
+      # Группа "moderator" — модераторы
+      moderator:
+        - '[console] lp user %player_name% parent set moderator'
+        - '[console] lp user %player_name% meta setsuffix " &8[&aМодератор&8]"'
+        - '[message_to_moderators] &8[&aM&8] &7Модератор &a%player_name% &7начал работу.'
+        - '[sound] BLOCK_NOTE_BLOCK_PLING:0.5:1.5'
+      
+      # Группа "helper" — помощники
+      helper:
+        - '[console] lp user %player_name% parent set helper'
+        - '[console] lp user %player_name% meta setsuffix " &8[&bХелпер&8]"'
+        - '[message_to_moderators] &8[&bH&8] &7Хелпер &b%player_name% &7начал работу.'
+        - '[sound] BLOCK_NOTE_BLOCK_HAT:0.5:1.8'
+      
+      # Группа "builder" — строители
+      builder:
+        - '[console] lp user %player_name% parent set builder'
+        - '[message_to_moderators] &8[&dВ&8] &7Строитель &d%player_name% &7начал работу.'
+        - '[actionbar] &d⚒ &lРежим строителя активирован!'
+    
+    # Действия при выключении работы
+    off-work:
+      # Группа "owner"
+      owner:
+        - '[console] lp user %player_name% parent set default'
+        - '[broadcast] &6⚡ &l%player_name% &eпокинул работу.'
+        - '[sound] ENTITY_ENDER_DRAGON_FLAP:1.0:1.0'
+      
+      # Группа "admin"
+      admin:
+        - '[console] lp user %player_name% parent set default'
+        - '[console] lp user %player_name% meta clearsuffix'
+        - '[broadcast] &c⚡ &l%player_name% &cпокинул работу.'
+        - '[message_to_moderators] &8[&cA&8] &7Администратор &c%player_name% &7закончил работу.'
+      
+      # Группа "moderator"
+      moderator:
+        - '[console] lp user %player_name% parent set default'
+        - '[console] lp user %player_name% meta clear'
+        - '[message_to_moderators] &8[&aM&8] &7Модератор &a%player_name% &7закончил работу.'
+      
+      # Группа "helper"
+      helper:
+        - '[console] lp user %player_name% parent set default'
+        - '[console] lp user %player_name% meta clear'
+        - '[message_to_moderators] &8[&bH&8] &7Хелпер &b%player_name% &7закончил работу.'
+      
+      # Группа "builder"
+      builder:
+        - '[console] lp user %player_name% parent set default'
+        - '[message_to_moderators] &8[&dВ&8] &7Строитель &d%player_name% &7закончил работу.'
+        - '[actionbar] &d⚒ &lРежим строителя деактивирован!'
+
+  # =============== НАСТРОЙКИ РАБОЧЕГО РЕЖИМА ===============
+  work:
+    # Блокировать ломание блоков
+    disable-break-block: true
+    
+    # Блокировать установку блоков
+    disable-place-block: true
+    
+    # Блокировать нанесение урона
+    disable-entity-damage: true
+    
+    # Блокировать поднятие предметов
+    disable-pickup-item: false
+    
+    # Блокировать взаимодействие с инвентарём
+    disable-inventory-interact: false
+    
+    # Блокировать использование предметов
+    disable-item-use: false
+    
+    # Блокировать отправку сообщений в чат
+    disable-chat: false
+    
+    # Блокировать получение урона
+    disable-taking-damage: true
+    
+    # Блокировать команды (список)
+    blocked-commands:
+      - "spawn"
+      - "tpa"
+      - "home"
+      - "warp"
+    
+    # Мир, в котором можно работать (пусто — все миры)
+    allowed-worlds:
+      - "world"
+      - "world_nether"
+      - "world_the_end"
+
+  # =============== СООБЩЕНИЯ ===============
+  messages:
+    no-permission: "{PREFIX} &7Недостаточно прав для использования этой команды."
+    reload: "{PREFIX} &7Конфигурация успешно перезагружена. &a✓"
+    error-use: "{PREFIX} &7Неверное использование команды. Используйте &6/sw help"
+    already-worked: "{PREFIX} &7Вы &cуже находитесь &7в режиме работы."
+    not-worked: "{PREFIX} &7Вы &cне находитесь &7в режиме работы."
+    on-enable-work: "{PREFIX} &7Режим работы &aуспешно начат&7."
+    on-disable-work: "{PREFIX} &7Режим работы &cуспешно окончен&7."
+    no-group: "{PREFIX} &7Для вашей группы (&c%group%&7) не настроены действия. Обратитесь к администрации."
+    
+    # Защитные сообщения
+    block-place-on-work: "{PREFIX} &7Во время работы &cзапрещено &7ставить блоки."
+    block-break-on-work: "{PREFIX} &7Во время работы &cзапрещено &7ломать блоки."
+    entity-damage-on-work: "{PREFIX} &7Во время работы &cзапрещено &7наносить урон."
+    damager-damage-on-work: "{PREFIX} &7Этот игрок находится в &aрежиме работы&7."
+    pickup-item-on-work: "{PREFIX} &7Во время работы &cзапрещено &7поднимать предметы."
+    inventory-interact-on-work: "{PREFIX} &7Во время работы &cзапрещено &7взаимодействовать с инвентарём."
+    item-use-on-work: "{PREFIX} &7Во время работы &cзапрещено &7использовать предметы."
+    chat-on-work: "{PREFIX} &7Во время работы &cзапрещено &7писать в чат."
+    command-blocked: "{PREFIX} &7Команда &c%command% &7заблокирована в рабочем режиме."
+    wrong-world: "{PREFIX} &7Вы &cне можете &7работать в этом мире."
+    
+    # Справка
+    help:
+      - " "
+      - "&#FF8600&lᴀᴋʏsᴛᴀғғᴡᴏʀᴋ &8| &7Справка"
+      - "&8&m--&7&m----------------&8&m--"
+      - "&#FF8600/sw on &8- &fначать работу"
+      - "&#FF8600/sw off &8- &fзакончить работу"
+      - "&#FF8600/sw stats [игрок] &8- &fпоказать статистику"
+      - "&#FF8600/sw list &8- &fсписок персонала на работе"
+      - "&#FF8600/sw reload &8- &fперезагрузить плагин"
+      - "&#FF8600/sw update &8- &fпроверить обновления"
+      - "&8&m--&7&m----------------&8&m--"
+      - " "
+    
+    # Статистика
+    stats-title: "&#FF8600&lᴀᴋʏsᴛᴀғғᴡᴏʀᴋ &8| &7Статистика &f%player_name%"
+    stats-time: " &8• &7Времени в работе: &f%akystaffwork_time_in_work%"
+    stats-bans: " &8• &7Выдано банов: &c%akystaffwork_bans%"
+    stats-kicks: " &8• &7Выдано киков: &e%akystaffwork_kicks%"
+    stats-mutes: " &8• &7Выдано мутов: &6%akystaffwork_mutes%"
+    stats-current: " &8• &7Текущий статус: %akystaffwork_player_work%"
+    
+    # Список персонала
+    staff-list-header: "&#FF8600&lᴀᴋʏsᴛᴀғғᴡᴏʀᴋ &8| &7Персонал на работе (&f%count%&7):"
+    staff-list-format: " &8• &f%player_name% &8[&7%group%&8] &8- &a%time%"
+    staff-list-empty: " &8• &7На данный момент никого нет на работе."
+    
+
+  # =============== ТАЙТЛЫ ===============
+  titles:
+    on-enable-work:
+      enabled: true
+      title: "&#FF8600&lᴀ#FF8A00&lᴋ#FF8E00&lʏ#FF9200&ls#FF9500&lᴛ#FF9900&lᴀ#FF9D00&lғ#FFA100&lғ#FFA500&lᴡ#FFA900&lᴏ#FFAD00&lʀ#FFB100&lᴋ"
+      subtitle: "&7работа &aуспешно начата"
+      fade-in: 10
+      stay: 40
+      fade-out: 10
+    
+    on-disable-work:
+      enabled: true
+      title: "&#FF8600&lᴀ#FF8A00&lᴋ#FF8E00&lʏ#FF9200&ls#FF9500&lᴛ#FF9900&lᴀ#FF9D00&lғ#FFA100&lғ#FFA500&lᴡ#FFA900&lᴏ#FFAD00&lʀ#FFB100&lᴋ"
+      subtitle: "&7работа &cуспешно окончена"
+      fade-in: 10
+      stay: 40
+      fade-out: 10
+
+  # =============== ЗВУКИ ===============
+  sounds:
+    on-enable-work:
+      enabled: true
+      sound: "BLOCK_NOTE_BLOCK_PLING"
+      volume: 0.5
+      pitch: 1.5
+    
+    on-disable-work:
+      enabled: true
+      sound: "BLOCK_NOTE_BLOCK_PLING"
+      volume: 0.5
+      pitch: 0.5
+    
+    error:
+      enabled: true
+      sound: "ENTITY_VILLAGER_NO"
+      volume: 0.5
+      pitch: 1.0
+    
+    success:
+      enabled: true
+      sound: "ENTITY_PLAYER_LEVELUP"
+      volume: 0.5
+      pitch: 1.0
