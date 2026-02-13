@@ -19,8 +19,7 @@ public class WebhookUtils {
     private static final Gson gson = new Gson();
     private static final Logger logger = Logger.getLogger("AkyStaffWork");
     
-    public static CompletableFuture<Boolean> sendWebhook(String webhookUrl, String username, String avatarUrl, String content, String title, String description, String color, String authorName, String authorIconUrl, String authorUrl, String thumbnailUrl, String imageUrl, String footerText, String footerIconUrl, boolean timestamp) {
-        
+    public static CompletableFuture<Boolean> sendWebhookMessage(String webhookUrl, WebhookMessage message) {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 URL url = new URL(webhookUrl);
@@ -30,83 +29,10 @@ public class WebhookUtils {
                 connection.setRequestProperty("Content-Type", "application/json");
                 connection.setRequestProperty("User-Agent", "AkyStaffWork-Webhook");
                 connection.setDoOutput(true);
+                connection.setConnectTimeout(10000);
+                connection.setReadTimeout(10000);
                 
-                JsonObject payload = new JsonObject();
-                
-                if (username != null && !username.isEmpty()) {
-                    payload.addProperty("username", username);
-                }
-                
-                if (avatarUrl != null && !avatarUrl.isEmpty()) {
-                    payload.addProperty("avatar_url", avatarUrl);
-                }
-                
-                if (content != null && !content.isEmpty()) {
-                    payload.addProperty("content", content);
-                }
-                
-                JsonArray embeds = new JsonArray();
-                JsonObject embed = new JsonObject();
-                
-                if (title != null && !title.isEmpty()) {
-                    embed.addProperty("title", title);
-                }
-                
-                if (description != null && !description.isEmpty()) {
-                    embed.addProperty("description", description);
-                }
-                
-                if (color != null && !color.isEmpty()) {
-                    try {
-                        int colorInt = Integer.parseInt(color, 16);
-                        embed.addProperty("color", colorInt);
-                    } catch (NumberFormatException e) {
-                        logger.log(Level.WARNING, "Invalid color format: " + color);
-                    }
-                }
-                
-                if (authorName != null || authorIconUrl != null || authorUrl != null) {
-                    JsonObject author = new JsonObject();
-                    if (authorName != null && !authorName.isEmpty()) {
-                        author.addProperty("name", authorName);
-                    }
-                    if (authorIconUrl != null && !authorIconUrl.isEmpty()) {
-                        author.addProperty("icon_url", authorIconUrl);
-                    }
-                    if (authorUrl != null && !authorUrl.isEmpty()) {
-                        author.addProperty("url", authorUrl);
-                    }
-                    embed.add("author", author);
-                }
-                
-                if (thumbnailUrl != null && !thumbnailUrl.isEmpty()) {
-                    JsonObject thumbnail = new JsonObject();
-                    thumbnail.addProperty("url", thumbnailUrl);
-                    embed.add("thumbnail", thumbnail);
-                }
-                
-                if (imageUrl != null && !imageUrl.isEmpty()) {
-                    JsonObject image = new JsonObject();
-                    image.addProperty("url", imageUrl);
-                    embed.add("image", image);
-                }
-                
-                if (footerText != null || footerIconUrl != null || timestamp) {
-                    JsonObject footer = new JsonObject();
-                    if (footerText != null && !footerText.isEmpty()) {
-                        footer.addProperty("text", footerText);
-                    }
-                    if (footerIconUrl != null && !footerIconUrl.isEmpty()) {
-                        footer.addProperty("icon_url", footerIconUrl);
-                    }
-                    if (timestamp) {
-                        footer.addProperty("timestamp", java.time.Instant.now().toString());
-                    }
-                    embed.add("footer", footer);
-                }
-                
-                embeds.add(embed);
-                payload.add("embeds", embeds);
+                JsonObject payload = buildJsonPayload(message);
                 
                 String jsonPayload = gson.toJson(payload);
                 
@@ -116,7 +42,10 @@ public class WebhookUtils {
                 }
                 
                 int responseCode = connection.getResponseCode();
-                connection.disconnect();
+                
+                if (responseCode >= 400) {
+                    logger.log(Level.WARNING, "Webhook returned error code: " + responseCode);
+                }
                 
                 return responseCode >= 200 && responseCode < 300;
                 
@@ -127,8 +56,85 @@ public class WebhookUtils {
         });
     }
     
-    public static CompletableFuture<Boolean> sendSimpleWebhook(String webhookUrl, String content) {
-        return sendWebhook(webhookUrl, null, null, content, null, null, null, null, null, null, null, null, null, null, false);
+    private static JsonObject buildJsonPayload(WebhookMessage message) {
+        JsonObject payload = new JsonObject();
+        
+        JsonArray embeds = new JsonArray();
+        JsonObject embed = new JsonObject();
+        
+        if (message.title() != null && !message.title().isEmpty()) {
+            embed.addProperty("title", message.title());
+        }
+        
+        if (message.description() != null && !message.description().isEmpty()) {
+            embed.addProperty("description", message.description());
+        }
+        
+        if (message.color() != null && !message.color().isEmpty()) {
+            try {
+                int colorInt = Integer.parseInt(message.color(), 16);
+                embed.addProperty("color", colorInt);
+            } catch (NumberFormatException e) {
+                logger.log(Level.WARNING, "Invalid color format: " + message.color());
+            }
+        }
+        
+        if (hasAuthorInfo(message)) {
+            JsonObject author = new JsonObject();
+            if (message.authorName() != null && !message.authorName().isEmpty()) {
+                author.addProperty("name", message.authorName());
+            }
+            if (message.authorIconUrl() != null && !message.authorIconUrl().isEmpty()) {
+                author.addProperty("icon_url", message.authorIconUrl());
+            }
+            if (message.authorUrl() != null && !message.authorUrl().isEmpty()) {
+                author.addProperty("url", message.authorUrl());
+            }
+            embed.add("author", author);
+        }
+        
+        if (message.thumbnailUrl() != null && !message.thumbnailUrl().isEmpty()) {
+            JsonObject thumbnail = new JsonObject();
+            thumbnail.addProperty("url", message.thumbnailUrl());
+            embed.add("thumbnail", thumbnail);
+        }
+        
+        if (message.imageUrl() != null && !message.imageUrl().isEmpty()) {
+            JsonObject image = new JsonObject();
+            image.addProperty("url", message.imageUrl());
+            embed.add("image", image);
+        }
+        
+        if (hasFooterInfo(message)) {
+            JsonObject footer = new JsonObject();
+            if (message.footerText() != null && !message.footerText().isEmpty()) {
+                footer.addProperty("text", message.footerText());
+            }
+            if (message.footerIconUrl() != null && !message.footerIconUrl().isEmpty()) {
+                footer.addProperty("icon_url", message.footerIconUrl());
+            }
+            if (message.timestamp()) {
+                footer.addProperty("timestamp", java.time.Instant.now().toString());
+            }
+            embed.add("footer", footer);
+        }
+        
+        embeds.add(embed);
+        payload.add("embeds", embeds);
+        
+        return payload;
+    }
+    
+    private static boolean hasAuthorInfo(WebhookMessage message) {
+        return (message.authorName() != null && !message.authorName().isEmpty()) ||
+               (message.authorIconUrl() != null && !message.authorIconUrl().isEmpty()) ||
+               (message.authorUrl() != null && !message.authorUrl().isEmpty());
+    }
+    
+    private static boolean hasFooterInfo(WebhookMessage message) {
+        return (message.footerText() != null && !message.footerText().isEmpty()) ||
+               (message.footerIconUrl() != null && !message.footerIconUrl().isEmpty()) ||
+               message.timestamp();
     }
     
     public static String replacePlaceholders(String text, Map<String, String> placeholders) {

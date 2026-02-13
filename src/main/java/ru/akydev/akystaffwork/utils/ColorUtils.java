@@ -1,79 +1,73 @@
 package ru.akydev.akystaffwork.utils;
 
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public class ColorUtils {
+public final class ColorUtils {
     
-    private static final Pattern HEX_PATTERN = Pattern.compile("&#([A-Fa-f0-9]{6})");
-    private static final Pattern LEGACY_PATTERN = Pattern.compile("&([0-9a-fA-Fk-orK-OR])");
+    private static final Pattern HEX_PATTERN = Pattern.compile("&#([a-fA-F\\d]{6})");
+    public static final char COLOR_CHAR = '§';
+    
+    private ColorUtils() {
+        throw new UnsupportedOperationException("Utility class cannot be instantiated");
+    }
     
     public static String colorize(String message) {
-        if (message == null) return "";
+        if (message == null || message.isEmpty()) {
+            return message;
+        }
         
-        message = translateHexColors(message);
-        message = translateLegacyColors(message);
-        
-        return message;
+        return processHexColors(message);
     }
     
-    private static String translateHexColors(String message) {
-        Matcher matcher = HEX_PATTERN.matcher(message);
-        StringBuffer buffer = new StringBuffer();
+    private static String processHexColors(String message) {
+        final java.util.regex.Matcher matcher = HEX_PATTERN.matcher(message);
+        final StringBuilder builder = new StringBuilder(message.length() + 32);
         
         while (matcher.find()) {
-            String hex = matcher.group(1);
-            String replacement = "§x§" + hex.charAt(0) + "§" + hex.charAt(1) + 
-                               "§" + hex.charAt(2) + "§" + hex.charAt(3) + 
-                               "§" + hex.charAt(4) + "§" + hex.charAt(5);
-            matcher.appendReplacement(buffer, replacement);
+            String group = matcher.group(1);
+            matcher.appendReplacement(builder,
+                    COLOR_CHAR + "x" +
+                            COLOR_CHAR + group.charAt(0) +
+                            COLOR_CHAR + group.charAt(1) +
+                            COLOR_CHAR + group.charAt(2) +
+                            COLOR_CHAR + group.charAt(3) +
+                            COLOR_CHAR + group.charAt(4) +
+                            COLOR_CHAR + group.charAt(5));
         }
         
-        matcher.appendTail(buffer);
-        return buffer.toString();
+        message = matcher.appendTail(builder).toString();
+        return translateAlternateColorCodes('&', message);
     }
     
-    private static String translateLegacyColors(String message) {
-        char[] chars = message.toCharArray();
-        StringBuilder result = new StringBuilder();
+    public static String translateAlternateColorCodes(char altColorChar, String textToTranslate) {
+        if (textToTranslate == null || textToTranslate.isEmpty()) {
+            return textToTranslate;
+        }
         
-        for (int i = 0; i < chars.length; i++) {
-            if (chars[i] == '&' && i + 1 < chars.length) {
-                char colorCode = chars[i + 1];
-                if (isColorCode(colorCode)) {
-                    result.append('§').append(Character.toLowerCase(colorCode));
-                    i++;
-                } else {
-                    result.append(chars[i]);
-                }
-            } else {
-                result.append(chars[i]);
+        final char[] b = textToTranslate.toCharArray();
+
+        for (int i = 0, length = b.length - 1; i < length; ++i) {
+            if (b[i] == altColorChar && isValidColorCharacter(b[i + 1])) {
+                b[i++] = COLOR_CHAR;
+                b[i] |= 0x20;
             }
         }
-        
-        return result.toString();
+
+        return new String(b);
     }
     
-    private static boolean isColorCode(char c) {
-        return (c >= '0' && c <= '9') || 
-               (c >= 'a' && c <= 'f') || 
-               (c >= 'A' && c <= 'F') || 
-               c == 'k' || c == 'K' || 
-               c == 'l' || c == 'L' || 
-               c == 'm' || c == 'M' || 
-               c == 'n' || c == 'N' || 
-               c == 'o' || c == 'O' || 
-               c == 'r' || c == 'R';
+    private static boolean isValidColorCharacter(char c) {
+        return switch (c) {
+            case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f', 'r', 'R', 'k', 'K', 'l', 'L', 'm', 'M', 'n', 'N', 'o', 'O', 'x', 'X' -> true;
+            default -> false;
+        };
     }
     
-    public static String stripColors(String message) {
-        if (message == null) return "";
+    public static String stripColor(String input) {
+        if (input == null) {
+            return null;
+        }
         
-        String result = message.replaceAll("&#([A-Fa-f0-9]{6})", "");
-        result = result.replaceAll("&([0-9a-fA-Fk-orK-OR])", "");
-        result = result.replaceAll("§x§[A-Fa-f0-9]§[A-Fa-f0-9]§[A-Fa-f0-9]§[A-Fa-f0-9]§[A-Fa-f0-9]§[A-Fa-f0-9]", "");
-        result = result.replaceAll("§[0-9a-fA-Fk-orK-OR]", "");
-        
-        return result;
+        return org.bukkit.ChatColor.stripColor(input);
     }
 }

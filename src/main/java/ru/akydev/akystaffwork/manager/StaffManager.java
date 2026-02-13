@@ -4,12 +4,13 @@ import org.bukkit.entity.Player;
 import ru.akydev.akystaffwork.AkyStaffWork;
 import ru.akydev.akystaffwork.database.StaffUser;
 import ru.akydev.akystaffwork.database.WorkSession;
+import ru.akydev.akystaffwork.utils.CollectionUtils;
 import ru.akydev.akystaffwork.utils.TimeFormatter;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 
 public class StaffManager {
@@ -20,8 +21,8 @@ public class StaffManager {
     
     public StaffManager(AkyStaffWork plugin) {
         this.plugin = plugin;
-        this.activeSessions = new HashMap<>();
-        this.userCache = new HashMap<>();
+        this.activeSessions = new ConcurrentHashMap<>();
+        this.userCache = new ConcurrentHashMap<>();
     }
     
     public CompletableFuture<Boolean> enableWorkMode(Player player) {
@@ -142,7 +143,7 @@ public class StaffManager {
     }
     
     public Map<UUID, WorkSession> getActiveSessions() {
-        return new HashMap<>(activeSessions);
+        return new ConcurrentHashMap<>(activeSessions);
     }
     
     public int getActiveStaffCount() {
@@ -192,5 +193,89 @@ public class StaffManager {
     
     public void updateUserStats(Player player, String punishmentType) {
         updateUserStats(player.getUniqueId(), punishmentType);
+    }
+    
+    public CompletableFuture<Integer> getBanCount(UUID uuid) {
+        if (plugin.getLiteBansHook().isEnabled()) {
+            return plugin.getLiteBansHook().getBanCount(uuid);
+        }
+        
+        StaffUser user = userCache.get(uuid);
+        if (user != null) {
+            return CompletableFuture.completedFuture(user.getBans());
+        }
+        
+        return plugin.getDatabaseManager().getUser(uuid.toString()).thenApply(dbUser -> {
+            if (dbUser != null) {
+                userCache.put(uuid, dbUser);
+                return dbUser.getBans();
+            }
+            return 0;
+        });
+    }
+    
+    public CompletableFuture<Integer> getMuteCount(UUID uuid) {
+        if (plugin.getLiteBansHook().isEnabled()) {
+            return plugin.getLiteBansHook().getMuteCount(uuid);
+        }
+        
+        StaffUser user = userCache.get(uuid);
+        if (user != null) {
+            return CompletableFuture.completedFuture(user.getMutes());
+        }
+        
+        return plugin.getDatabaseManager().getUser(uuid.toString()).thenApply(dbUser -> {
+            if (dbUser != null) {
+                userCache.put(uuid, dbUser);
+                return dbUser.getMutes();
+            }
+            return 0;
+        });
+    }
+    
+    public CompletableFuture<Integer> getKickCount(UUID uuid) {
+        if (plugin.getLiteBansHook().isEnabled()) {
+            return plugin.getLiteBansHook().getKickCount(uuid);
+        }
+        
+        StaffUser user = userCache.get(uuid);
+        if (user != null) {
+            return CompletableFuture.completedFuture(user.getKicks());
+        }
+        
+        return plugin.getDatabaseManager().getUser(uuid.toString()).thenApply(dbUser -> {
+            if (dbUser != null) {
+                userCache.put(uuid, dbUser);
+                return dbUser.getKicks();
+            }
+            return 0;
+        });
+    }
+    
+    public CompletableFuture<Integer> getWarningCount(UUID uuid) {
+        if (plugin.getLiteBansHook().isEnabled()) {
+            return plugin.getLiteBansHook().getWarningCount(uuid);
+        }
+        
+        StaffUser user = userCache.get(uuid);
+        if (user != null) {
+            return CompletableFuture.completedFuture(0);
+        }
+        
+        return plugin.getDatabaseManager().getUser(uuid.toString()).thenApply(dbUser -> {
+            if (dbUser != null) {
+                userCache.put(uuid, dbUser);
+                return 0;
+            }
+            return 0;
+        });
+    }
+    
+    public CompletableFuture<Long> getTotalPunishmentTime(UUID uuid) {
+        if (plugin.getLiteBansHook().isEnabled()) {
+            return plugin.getLiteBansHook().getTotalPunishmentTime(uuid);
+        }
+        
+        return CompletableFuture.completedFuture(0L);
     }
 }

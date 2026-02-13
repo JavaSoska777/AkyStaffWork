@@ -11,7 +11,6 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryInteractEvent;
-import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -171,19 +170,6 @@ public class StaffListener implements Listener {
             
             event.setCancelled(true);
             player.sendMessage(messagesConfig.getMessage("item-use-on-work"));
-        }
-    }
-    
-    @EventHandler(priority = EventPriority.HIGHEST)
-    public void onAsyncPlayerChat(AsyncPlayerChatEvent event) {
-        Player player = event.getPlayer();
-        
-        if (plugin.getStaffManager().isOnWork(player) && 
-            !plugin.getGroupManager().canBypass(player) &&
-            actionsConfig.getWorkSetting("disable-chat", false)) {
-            
-            event.setCancelled(true);
-            player.sendMessage(messagesConfig.getMessage("chat-on-work"));
         }
     }
     

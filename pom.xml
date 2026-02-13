@@ -48,6 +48,11 @@
             <id>luckperms</id>
             <url>https://repo.luckperms.net/</url>
         </repository>
+        
+        <repository>
+            <id>litebans</id>
+            <url>https://repo.litebans.net/</url>
+        </repository>
     </repositories>
 
     <dependencies>
@@ -97,6 +102,13 @@
             <artifactId>mysql-connector-java</artifactId>
             <version>8.0.33</version>
             <scope>compile</scope>
+        </dependency>
+        
+        <dependency>
+            <groupId>com.github.litebans</groupId>
+            <artifactId>litebans-api</artifactId>
+            <version>0.3.1</version>
+            <scope>provided</scope>
         </dependency>
     </dependencies>
 

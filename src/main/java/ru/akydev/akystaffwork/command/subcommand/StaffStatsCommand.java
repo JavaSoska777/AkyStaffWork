@@ -39,28 +39,37 @@ public class StaffStatsCommand implements SubCommand {
         }
         
         String targetName = target.getName();
-        final String finalTargetName = targetName;
         final Player finalTarget = target;
         
-        plugin.getDatabaseManager().getUser(target.getUniqueId().toString())
-            .thenCompose(user -> {
-                final StaffUser finalUser = user;
-                if (finalUser == null) {
-                    player.sendMessage(messagesConfig.getMessage("error-use"));
-                    return CompletableFuture.completedFuture(null);
-                }
-                
-                return plugin.getStaffManager().getTotalWorkTime(finalTarget.getUniqueId())
-                    .thenApply(totalTime -> {
-                        sendStatsMessage(player, finalTargetName, finalUser, totalTime);
-                        return null;
-                    });
-            })
-            .exceptionally(e -> {
-                plugin.getLogger().log(Level.SEVERE, "Failed to get stats for " + finalTargetName, e);
-                player.sendMessage(messagesConfig.getMessage("error-use"));
-                return null;
-            });
+        CompletableFuture.allOf(
+            plugin.getStaffManager().getTotalWorkTime(finalTarget.getUniqueId()),
+            plugin.getStaffManager().getBanCount(finalTarget.getUniqueId()),
+            plugin.getStaffManager().getMuteCount(finalTarget.getUniqueId()),
+            plugin.getStaffManager().getKickCount(finalTarget.getUniqueId()),
+            plugin.getStaffManager().getWarningCount(finalTarget.getUniqueId())
+        ).thenCompose(v -> {
+            return plugin.getStaffManager().getTotalWorkTime(finalTarget.getUniqueId())
+                .thenCompose(totalTime -> {
+                    return plugin.getStaffManager().getBanCount(finalTarget.getUniqueId())
+                        .thenCompose(banCount -> {
+                            return plugin.getStaffManager().getMuteCount(finalTarget.getUniqueId())
+                                .thenCompose(muteCount -> {
+                                    return plugin.getStaffManager().getKickCount(finalTarget.getUniqueId())
+                                        .thenCompose(kickCount -> {
+                                            return plugin.getStaffManager().getWarningCount(finalTarget.getUniqueId())
+                                                .thenApply(warningCount -> {
+                                                    sendStatsMessage(player, targetName, totalTime, banCount, muteCount, kickCount, warningCount);
+                                                    return null;
+                                                });
+                                        });
+                                });
+                        });
+                });
+        }).exceptionally(e -> {
+            plugin.getLogger().log(Level.SEVERE, "Failed to get stats for " + targetName, e);
+            player.sendMessage(messagesConfig.getMessage("error-use"));
+            return null;
+        });
     }
     
     @Override
@@ -80,7 +89,8 @@ public class StaffStatsCommand implements SubCommand {
         return null;
     }
     
-    private void sendStatsMessage(Player player, String targetName, StaffUser user, long totalTime) {
+    private void sendStatsMessage(Player player, String targetName, long totalTime, 
+                                 int banCount, int muteCount, int kickCount, int warningCount) {
         String onWorkText = plugin.getStaffManager().isOnWork(player) ?
             plugin.getConfigManager().getActionsConfig().getPlaceholderSetting("on-work", "&a✅ На работе") :
             plugin.getConfigManager().getActionsConfig().getPlaceholderSetting("off-work", "&c❌ Не на работе");
@@ -93,11 +103,13 @@ public class StaffStatsCommand implements SubCommand {
         player.sendMessage(ColorUtils.colorize(messagesConfig.getStatsMessage("stats-time")
             .replace("%akystaffwork_time_in_work%", timeFormatted)));
         player.sendMessage(ColorUtils.colorize(messagesConfig.getStatsMessage("stats-bans")
-            .replace("%akystaffwork_bans%", String.valueOf(user.getBans()))));
+            .replace("%akystaffwork_bans%", String.valueOf(banCount))));
         player.sendMessage(ColorUtils.colorize(messagesConfig.getStatsMessage("stats-kicks")
-            .replace("%akystaffwork_kicks%", String.valueOf(user.getKicks()))));
+            .replace("%akystaffwork_kicks%", String.valueOf(kickCount))));
         player.sendMessage(ColorUtils.colorize(messagesConfig.getStatsMessage("stats-mutes")
-            .replace("%akystaffwork_mutes%", String.valueOf(user.getMutes()))));
+            .replace("%akystaffwork_mutes%", String.valueOf(muteCount))));
+        player.sendMessage(ColorUtils.colorize(messagesConfig.getStatsMessage("stats-warnings")
+            .replace("%akystaffwork_warnings%", String.valueOf(warningCount))));
         player.sendMessage(ColorUtils.colorize(messagesConfig.getStatsMessage("stats-current")
             .replace("%akystaffwork_player_work%", onWorkText)));
         player.sendMessage("");

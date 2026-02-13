@@ -3,6 +3,7 @@ package ru.akydev.akystaffwork.manager;
 import org.bukkit.entity.Player;
 import ru.akydev.akystaffwork.AkyStaffWork;
 import ru.akydev.akystaffwork.config.DiscordConfig;
+import ru.akydev.akystaffwork.utils.WebhookMessage;
 import ru.akydev.akystaffwork.utils.WebhookUtils;
 
 import java.util.HashMap;
@@ -29,25 +30,24 @@ public class DiscordManager {
             try {
                 Map<String, String> placeholders = createPlaceholders(player);
                 
-                String title = replacePlaceholders(discordConfig.getOnEnableValue("title", ""), placeholders);
-                String description = replacePlaceholders(discordConfig.getOnEnableValue("description", ""), placeholders);
-                String authorName = replacePlaceholders(discordConfig.getOnEnableValue("author-name", ""), placeholders);
-                String authorIconUrl = replacePlaceholders(discordConfig.getOnEnableValue("author-icon-url", ""), placeholders);
-                String authorUrl = replacePlaceholders(discordConfig.getOnEnableValue("author-url", ""), placeholders);
-                String color = discordConfig.getOnEnableValue("color", "00FF00");
-                String thumbnailUrl = replacePlaceholders(discordConfig.getOnEnableValue("thumbnail-url", ""), placeholders);
-                String imageUrl = replacePlaceholders(discordConfig.getOnEnableValue("image-url", ""), placeholders);
-                String footerText = replacePlaceholders(discordConfig.getOnEnableValue("footer-text", ""), placeholders);
-                String footerIconUrl = replacePlaceholders(discordConfig.getOnEnableValue("footer-icon-url", ""), placeholders);
-                boolean timestamp = Boolean.parseBoolean(discordConfig.getOnEnableValue("timestamp", "false"));
-
-                return WebhookUtils.sendWebhook(
+                WebhookMessage message = buildWebhookMessage(
+                    discordConfig.getOnEnableValue("title", ""),
+                    discordConfig.getOnEnableValue("description", ""),
+                    discordConfig.getOnEnableValue("color", "00FF00"),
+                    discordConfig.getOnEnableValue("author-name", ""),
+                    discordConfig.getOnEnableValue("author-icon-url", ""),
+                    discordConfig.getOnEnableValue("author-url", ""),
+                    discordConfig.getOnEnableValue("thumbnail-url", ""),
+                    discordConfig.getOnEnableValue("image-url", ""),
+                    discordConfig.getOnEnableValue("footer-text", ""),
+                    discordConfig.getOnEnableValue("footer-icon-url", ""),
+                    Boolean.parseBoolean(discordConfig.getOnEnableValue("timestamp", "false")),
+                    placeholders
+                );
+                
+                return WebhookUtils.sendWebhookMessage(
                     discordConfig.getWebhookUrl(),
-                    null, null, null,
-                    title, description, color,
-                    authorName, authorIconUrl, authorUrl,
-                    thumbnailUrl, imageUrl,
-                    footerText, footerIconUrl, timestamp
+                    message
                 ).get();
                 
             } catch (Exception e) {
@@ -66,26 +66,24 @@ public class DiscordManager {
             try {
                 Map<String, String> placeholders = createPlaceholders(player);
                 
-                String title = replacePlaceholders(discordConfig.getOnDisableValue("title", ""), placeholders);
-                String description = replacePlaceholders(discordConfig.getOnDisableValue("description", ""), placeholders);
-                String authorName = replacePlaceholders(discordConfig.getOnDisableValue("author-name", ""), placeholders);
-                String authorIconUrl = replacePlaceholders(discordConfig.getOnDisableValue("author-icon-url", ""), placeholders);
-                String authorUrl = replacePlaceholders(discordConfig.getOnDisableValue("author-url", ""), placeholders);
-                String color = discordConfig.getOnDisableValue("color", "FF0000");
-                String thumbnailUrl = replacePlaceholders(discordConfig.getOnDisableValue("thumbnail-url", ""), placeholders);
-                String imageUrl = replacePlaceholders(discordConfig.getOnDisableValue("image-url", ""), placeholders);
-                String footerText = replacePlaceholders(discordConfig.getOnDisableValue("footer-text", ""), placeholders);
-                String footerIconUrl = replacePlaceholders(discordConfig.getOnDisableValue("footer-icon-url", ""), placeholders);
-                boolean timestamp = Boolean.parseBoolean(discordConfig.getOnDisableValue("timestamp", "false"));
+                WebhookMessage message = buildWebhookMessage(
+                    discordConfig.getOnDisableValue("title", ""),
+                    discordConfig.getOnDisableValue("description", ""),
+                    discordConfig.getOnDisableValue("color", "FF0000"),
+                    discordConfig.getOnDisableValue("author-name", ""),
+                    discordConfig.getOnDisableValue("author-icon-url", ""),
+                    discordConfig.getOnDisableValue("author-url", ""),
+                    discordConfig.getOnDisableValue("thumbnail-url", ""),
+                    discordConfig.getOnDisableValue("image-url", ""),
+                    discordConfig.getOnDisableValue("footer-text", ""),
+                    discordConfig.getOnDisableValue("footer-icon-url", ""),
+                    Boolean.parseBoolean(discordConfig.getOnDisableValue("timestamp", "false")),
+                    placeholders
+                );
                 
-
-                return WebhookUtils.sendWebhook(
+                return WebhookUtils.sendWebhookMessage(
                     discordConfig.getWebhookUrl(),
-                    null, null, null,
-                    title, description, color,
-                    authorName, authorIconUrl, authorUrl,
-                    thumbnailUrl, imageUrl,
-                    footerText, footerIconUrl, timestamp
+                    message
                 ).get();
                 
             } catch (Exception e) {
@@ -122,6 +120,27 @@ public class DiscordManager {
         });
         
         return placeholders;
+    }
+    
+    private WebhookMessage buildWebhookMessage(String title, String description, String color,
+                                                   String authorName, String authorIconUrl, String authorUrl,
+                                                   String thumbnailUrl, String imageUrl,
+                                                   String footerText, String footerIconUrl,
+                                                   boolean timestamp, Map<String, String> placeholders) {
+        
+        return new WebhookMessage(
+            replacePlaceholders(title, placeholders),
+            replacePlaceholders(description, placeholders),
+            color,
+            replacePlaceholders(authorName, placeholders),
+            replacePlaceholders(authorIconUrl, placeholders),
+            replacePlaceholders(authorUrl, placeholders),
+            replacePlaceholders(thumbnailUrl, placeholders),
+            replacePlaceholders(imageUrl, placeholders),
+            replacePlaceholders(footerText, placeholders),
+            replacePlaceholders(footerIconUrl, placeholders),
+            timestamp
+        );
     }
     
     private String replacePlaceholders(String text, Map<String, String> placeholders) {

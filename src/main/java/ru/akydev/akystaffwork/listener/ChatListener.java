@@ -3,7 +3,7 @@ package ru.akydev.akystaffwork.listener;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.player.AsyncPlayerChatEvent;
+import org.bukkit.event.player.PlayerChatEvent;
 import ru.akydev.akystaffwork.AkyStaffWork;
 import ru.akydev.akystaffwork.config.ActionsConfig;
 import ru.akydev.akystaffwork.utils.ColorUtils;
@@ -19,7 +19,7 @@ public class ChatListener implements Listener {
     }
     
     @EventHandler
-    public void onAsyncPlayerChat(AsyncPlayerChatEvent event) {
+    public void onPlayerChat(PlayerChatEvent event) {
         Player player = event.getPlayer();
         
         if (!plugin.getStaffManager().isOnWork(player)) {

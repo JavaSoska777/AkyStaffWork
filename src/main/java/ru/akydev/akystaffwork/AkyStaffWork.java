@@ -11,15 +11,16 @@ import ru.akydev.akystaffwork.manager.GroupManager;
 import ru.akydev.akystaffwork.manager.ActionManager;
 import ru.akydev.akystaffwork.manager.ProtectionManager;
 import ru.akydev.akystaffwork.manager.DiscordManager;
+import ru.akydev.akystaffwork.manager.PasswordManager;
 import ru.akydev.akystaffwork.hooks.LuckPermsHook;
 import ru.akydev.akystaffwork.hooks.PlaceholderAPIHook;
+import ru.akydev.akystaffwork.hooks.LiteBansHook;
 import ru.akydev.akystaffwork.listener.StaffListener;
 import ru.akydev.akystaffwork.listener.ChatListener;
 import ru.akydev.akystaffwork.listener.ConnectionListener;
 
 public class AkyStaffWork extends JavaPlugin {
     
-    private static AkyStaffWork instance;
     private ConfigManager configManager;
     private DatabaseManager databaseManager;
     private StaffManager staffManager;
@@ -27,13 +28,13 @@ public class AkyStaffWork extends JavaPlugin {
     private ActionManager actionManager;
     private ProtectionManager protectionManager;
     private DiscordManager discordManager;
+    private PasswordManager passwordManager;
     private LuckPermsHook luckPermsHook;
     private PlaceholderAPIHook placeholderAPIHook;
+    private LiteBansHook liteBansHook;
     
     @Override
     public void onEnable() {
-        instance = this;
-        
         getLogger().info("AkyStaffWork starting...");
         
         if (!setupDependencies()) {
@@ -85,12 +86,14 @@ public class AkyStaffWork extends JavaPlugin {
         
         luckPermsHook = new LuckPermsHook();
         placeholderAPIHook = new PlaceholderAPIHook();
+        liteBansHook = new LiteBansHook(this);
         
         staffManager = new StaffManager(this);
         groupManager = new GroupManager(this);
         actionManager = new ActionManager(this);
         protectionManager = new ProtectionManager(this);
         discordManager = new DiscordManager(this);
+        passwordManager = new PasswordManager(this);
     }
     
     private void registerCommands() {
@@ -110,9 +113,6 @@ public class AkyStaffWork extends JavaPlugin {
         }
     }
     
-    public static AkyStaffWork getInstance() {
-        return instance;
-    }
     
     public ConfigManager getConfigManager() {
         return configManager;
@@ -140,6 +140,14 @@ public class AkyStaffWork extends JavaPlugin {
 
     public LuckPermsHook getLuckPermsHook() {
         return luckPermsHook;
+    }
+    
+    public PasswordManager getPasswordManager() {
+        return passwordManager;
+    }
+    
+    public LiteBansHook getLiteBansHook() {
+        return liteBansHook;
     }
     
     public PlaceholderAPIHook getPlaceholderAPIHook() {

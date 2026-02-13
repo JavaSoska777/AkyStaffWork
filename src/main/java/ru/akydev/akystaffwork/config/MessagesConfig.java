@@ -20,24 +20,24 @@ public class MessagesConfig {
     
     public void load() {
         messages = new HashMap<>();
-        if (configManager.getConfig().contains("settings.messages")) {
-            for (String key : configManager.getConfig().getConfigurationSection("settings.messages").getKeys(false)) {
+        if (configManager.getConfig().contains("messages")) {
+            for (String key : configManager.getConfig().getConfigurationSection("messages").getKeys(false)) {
                 if (!key.equals("help") && !key.equals("stats-title") && !key.equals("stats-time") && 
                     !key.equals("stats-bans") && !key.equals("stats-kicks") && !key.equals("stats-mutes") && 
                     !key.equals("stats-current") && !key.equals("staff-list-header") && 
                     !key.equals("staff-list-format") && !key.equals("staff-list-empty")) {
-                    messages.put(key, ColorUtils.colorize(configManager.getConfig().getString("settings.messages." + key)));
+                    messages.put(key, ColorUtils.colorize(configManager.getConfig().getString("messages." + key)));
                 }
             }
         }
         
-        help = configManager.getConfig().getStringList("settings.messages.help");
+        help = configManager.getConfig().getStringList("messages.help");
         stats = new HashMap<>();
         staffList = new HashMap<>();
         
-        if (configManager.getConfig().contains("settings.messages")) {
-            for (String key : configManager.getConfig().getConfigurationSection("settings.messages").getKeys(false)) {
-                String value = configManager.getConfig().getString("settings.messages." + key);
+        if (configManager.getConfig().contains("messages")) {
+            for (String key : configManager.getConfig().getConfigurationSection("messages").getKeys(false)) {
+                String value = configManager.getConfig().getString("messages." + key);
                 if (value != null) {
                     if (key.startsWith("stats-")) {
                         stats.put(key, ColorUtils.colorize(value));
@@ -50,7 +50,8 @@ public class MessagesConfig {
     }
     
     public String getMessage(String key) {
-        return messages.getOrDefault(key, "Message not found: " + key);
+        String message = messages.getOrDefault(key, "Message not found: " + key);
+        return message.replace("{PREFIX}", getPrefix());
     }
     
     public String getMessage(String key, Map<String, String> placeholders) {

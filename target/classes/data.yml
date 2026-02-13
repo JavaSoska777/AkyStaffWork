@@ -1,0 +1,10 @@
+# AkyStaffWork Data File
+# Система паролей для входа в рабочий режим
+
+passwords:
+  # Имя игрока: пароль
+  # Пример:
+  # Notch: "AbCd1234"
+  # Steve: "XyZ987"
+
+version: 1

@@ -8,6 +8,7 @@ import ru.akydev.akystaffwork.config.MessagesConfig;
 import ru.akydev.akystaffwork.utils.ColorUtils;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.logging.Level;
 
@@ -37,34 +38,41 @@ public class StaffOnCommand implements SubCommand {
             return;
         }
         
-        plugin.getGroupManager().getPlayerGroup(player).thenAccept(group -> {
-            if (!plugin.getGroupManager().hasGroupActions(group, true)) {
-                player.sendMessage(messagesConfig.getMessage("no-group")
-                    .replace("%group%", group));
+        UUID playerUuid = player.getUniqueId();
+        String playerName = player.getName();
+        
+        plugin.getPasswordManager().hasPassword(playerUuid).thenAccept(hasPassword -> {
+            if (!hasPassword) {
+                plugin.getPasswordManager().generatePassword(playerUuid).thenAccept(password -> {
+                    if (password != null) {
+                        player.sendMessage(messagesConfig.getMessage("password-generated")
+                            .replace("%password%", password));
+                        playInfoSound(player);
+                    } else {
+                        player.sendMessage(messagesConfig.getMessage("error-use"));
+                        playErrorSound(player);
+                    }
+                });
+                return;
+            }
+            
+            if (args.length == 0) {
+                player.sendMessage(messagesConfig.getMessage("password-required"));
                 playErrorSound(player);
                 return;
             }
             
-            plugin.getStaffManager().enableWorkMode(player).thenAccept(success -> {
-                if (success) {
-                    List<String> actions = actionsConfig.getOnWorkActions(group);
-                    if (actions != null && !actions.isEmpty()) {
-                        plugin.getActionManager().executeActions(player, actions, true);
-                    }
-                    
-                    showTitle(player, true);
-                    playSuccessSound(player);
-                    
-                    plugin.getDiscordManager().sendWorkEnableMessage(player)
-                        .exceptionally(e -> {
-                            plugin.getLogger().log(Level.WARNING, "Failed to send Discord message", e);
-                            return null;
-                        });
-                    
-                } else {
-                    player.sendMessage(messagesConfig.getMessage("error-use"));
+            String inputPassword = args[0];
+            
+            plugin.getPasswordManager().validatePassword(playerUuid, inputPassword).thenAccept(isValid -> {
+                if (!isValid) {
+                    player.sendMessage(messagesConfig.getMessage("password-incorrect"));
                     playErrorSound(player);
+                    return;
                 }
+                
+                proceedWithWorkMode(player, args.length > 1 ? 
+                    java.util.Arrays.copyOfRange(args, 1, args.length) : new String[0]);
             });
         });
     }
@@ -122,6 +130,59 @@ public class StaffOnCommand implements SubCommand {
         }
     }
     
+    private void proceedWithWorkMode(Player player, String[] remainingArgs) {
+        plugin.getGroupManager().getPlayerGroup(player).thenAccept(group -> {
+            if (!plugin.getGroupManager().hasGroupActions(group, true)) {
+                player.sendMessage(messagesConfig.getMessage("no-group")
+                    .replace("%group%", group));
+                playErrorSound(player);
+                return;
+            }
+            
+            plugin.getStaffManager().enableWorkMode(player).thenAccept(success -> {
+                if (success) {
+                    List<String> actions = actionsConfig.getOnWorkActions(group);
+                    if (actions != null && !actions.isEmpty()) {
+                        plugin.getActionManager().executeActions(player, actions, true);
+                    }
+                    
+                    showTitle(player, true);
+                    playSuccessSound(player);
+                    
+                    plugin.getDiscordManager().sendWorkEnableMessage(player)
+                        .exceptionally(e -> {
+                            plugin.getLogger().log(Level.WARNING, "Failed to send Discord message", e);
+                            return null;
+                        });
+                    
+                } else {
+                    player.sendMessage(messagesConfig.getMessage("error-use"));
+                    playErrorSound(player);
+                }
+            });
+        });
+    }
+    
+    private void playInfoSound(Player player) {
+        Object soundSettings = actionsConfig.getSoundSetting("info");
+        if (soundSettings instanceof java.util.Map) {
+            java.util.Map<?, ?> settings = (java.util.Map<?, ?>) soundSettings;
+            
+            if (Boolean.TRUE.equals(settings.get("enabled"))) {
+                try {
+                    String soundName = settings.get("sound") != null ? settings.get("sound").toString() : "NOTE_PLING";
+                    float volume = settings.get("volume") instanceof Number ? ((Number) settings.get("volume")).floatValue() : 0.5f;
+                    float pitch = settings.get("pitch") instanceof Number ? ((Number) settings.get("pitch")).floatValue() : 1.0f;
+                    
+                    Sound sound = Sound.valueOf(soundName.toUpperCase());
+                    player.playSound(player.getLocation(), sound, volume, pitch);
+                } catch (Exception e) {
+                    plugin.getLogger().log(Level.WARNING, "Failed to play info sound", e);
+                }
+            }
+        }
+    }
+    
     private void playErrorSound(Player player) {
         Object soundSettings = actionsConfig.getSoundSetting("error");
         if (soundSettings instanceof java.util.Map) {
@@ -129,7 +190,7 @@ public class StaffOnCommand implements SubCommand {
             
             if (Boolean.TRUE.equals(settings.get("enabled"))) {
                 try {
-                    String soundName = settings.get("sound") != null ? settings.get("sound").toString() : "";
+                    String soundName = settings.get("sound") != null ? settings.get("sound").toString() : "NOTE_BASS";
                     float volume = settings.get("volume") instanceof Number ? ((Number) settings.get("volume")).floatValue() : 0.5f;
                     float pitch = settings.get("pitch") instanceof Number ? ((Number) settings.get("pitch")).floatValue() : 1.0f;
                     
